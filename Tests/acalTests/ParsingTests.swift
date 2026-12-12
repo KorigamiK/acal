@@ -168,3 +168,27 @@ func local(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) -> Date {
         #expect(throws: CLIError.self) { try Rhythm.load(url) }
     }
 }
+
+@Suite struct Rotation {
+    @Test func loadsAndMatchesTitles() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rhythm-\(UUID()).json")
+        try #"{"blocks":[{"name":"Gym","days":"mon-sat","window":"08:30-10:30","duration":"1h","rotate":["Push","Pull","Legs"],"rotateStart":"Pull"}]}"#
+            .write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let b = try Rhythm.load(url).blocks[0]
+        #expect(b.rotate == ["Push", "Pull", "Legs"])
+        #expect(b.rotateStart == "Pull")
+        #expect(b.daysLabel == "mon-sat")
+        #expect(rotationIndex(b, "Gym · Legs") == 2)
+        #expect(rotationIndex(b, "gym · push") == 0)
+        #expect(rotationIndex(b, "Gym") == nil)
+    }
+
+    @Test func rejectsUnknownStart() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rhythm-\(UUID()).json")
+        try #"{"blocks":[{"name":"Gym","start":"08:30","duration":"1h","rotate":["Push","Pull"],"rotateStart":"Legs"}]}"#
+            .write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(throws: CLIError.self) { try Rhythm.load(url) }
+    }
+}

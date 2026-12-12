@@ -89,6 +89,7 @@ acal rhythm           # shows the blocks; flags calendars that don't resolve
 | `window` | `HH:MM-HH:MM`: the block goes in the first gap that fits |
 | `min` | shortest length the block may shrink to when the day is full |
 | `days` | `daily`, `weekdays`, `weekends`, `mon,wed,fri`, `mon-fri` (default daily) |
+| `rotate`, `rotateStart` | variants titled `Name · Variant` in turn (e.g. Push/Pull/Legs), continuing from the last session in the calendar |
 | `calendar`, `alarm`, `notes`, `location`, `availability`, `id` | optional |
 
 Blocks are placed in file order, so put the ones that matter most first. For separate Health or Personal calendars, use `acal calendars create Health --account iCloud --color "#34C759"`.

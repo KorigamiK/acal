@@ -100,7 +100,7 @@ acal plan --date tomorrow --replace --apply   # re-lay future acal blocks (e.g. 
 acal plan --date mon --days 7 --clear         # preview removing acal's future blocks; --apply to remove
 ```
 
-Each block has `name`, `duration`, `days` (`daily`, `weekdays`, `weekends`, `mon,wed,fri`, `mon-fri`), and either a fixed `start` or a `window` (`HH:MM-HH:MM`) to place it in. It can also have a preferred `start` inside the window, a `min` length it may shrink to, plus `calendar`, `alarm`, `notes`, `location` and `availability`. Blocks are placed in file order, so earlier blocks get priority. `buffer` keeps a gap around existing events.
+Each block has `name`, `duration`, `days` (`daily`, `weekdays`, `weekends`, `mon,wed,fri`, `mon-fri`), and either a fixed `start` or a `window` (`HH:MM-HH:MM`) to place it in. It can also have a preferred `start` inside the window, a `min` length it may shrink to, plus `calendar`, `alarm`, `notes`, `location` and `availability`. `rotate` (e.g. `["Push", "Pull", "Legs"]`) titles each session `Name · Variant`. Each new session continues from the last one in the calendar, and `rotateStart` sets where it starts when there's no history. If the user skipped a rotating session, delete that block and re-plan with `--replace`, and the sequence picks up where they really are. Blocks are placed in file order, so earlier blocks get priority. `buffer` keeps a gap around existing events.
 
 Plan output marks: `+` new, `~` shortened to fit, `=` already planned (re-running never duplicates), `!` can't fit (with the reason), `·` already past.
 
@@ -108,7 +108,8 @@ How to work with the user on their rhythm:
 1. **Plan as a dry run first**, show the result, and apply only once the user agrees. When the user says "plan my day/week", "set up tomorrow" and so on, they've agreed to blocks being created, but still show the plan in the same reply.
 2. For `!` conflicts, suggest a fix: move the block, use `--only` to skip it, or `acal edit` the clashing event. Never move other people's meetings to make room.
 3. To change the routine itself ("gym at 6 instead", "add reading 30m before bed"), edit `rhythm.json` with your file tools, run `acal rhythm` to validate it, then `acal plan --replace` for the days affected.
-4. acal finds and replaces only its own blocks (their URL field is `acal://block/<id>`). Events the user created themselves are never touched by `--replace`.
+4. acal finds and replaces only its own blocks (their URL field is `acal://block/<id>`). Events the user created themselves are never touched by `--replace`. A full `--replace` (no `--only`) also removes future blocks whose id is no longer in the rhythm, so renaming or removing a block cleans up after itself.
+6. Keep the baseline a few weeks ahead. Without `--replace`, `acal plan --date mon --days 28 --apply` only fills in missing days and blocks, so it's safe to run every week.
 5. For check-ins ("am I keeping a healthy rhythm?"), use `acal stats --days 7`. Compare hours by block and calendar against what the rhythm intends, and point out gaps such as missed gym days, work running late or no breaks.
 
 ## Setup and troubleshooting

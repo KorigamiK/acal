@@ -49,6 +49,10 @@ struct Block {
     var notes: String?
     var location: String?
     var availability: String?
+    /// Rotating variants (e.g. Push, Pull, Legs): each session is titled "name · variant", continuing
+    /// from the last session in the calendar, so a skipped or moved day never breaks the sequence.
+    var rotate: [String] = []
+    var rotateStart: String?
 
     var daysLabel: String {
         days == Set(1...7) ? "daily" : days == Set(2...6) ? "weekdays" : days == Set(2...7) ? "mon-sat" : days == [1, 7] ? "weekends"
@@ -89,11 +93,19 @@ struct Rhythm {
             let slug = s("id") ?? slugify(name)
             guard seen.insert(slug).inserted else { throw CLIError("\(ctx): duplicate id \(slug); add a unique \"id\"") }
             let duration = try parseDuration(dur)
-            return Block(
+            let rotate = (b["rotate"] as? [Any])?.map { "\($0)" } ?? []
+            let rotateStart = s("rotateStart")
+            if let rs = rotateStart, !rotate.contains(where: { $0.lowercased() == rs.lowercased() }) {
+                throw CLIError("\(ctx): rotateStart \(rs) isn't in rotate")
+            }
+            var block = Block(
                 name: name, slug: slug, calendar: s("calendar"), days: try parseDays(s("days") ?? "daily"),
                 start: start, window: window, duration: duration,
                 minDuration: try s("min").map(parseDuration) ?? duration,
                 alarm: s("alarm"), notes: s("notes"), location: s("location"), availability: s("availability"))
+            block.rotate = rotate
+            block.rotateStart = rotateStart
+            return block
         }
         return Rhythm(buffer: buffer, blocks: blocks)
     }
@@ -108,6 +120,13 @@ struct Placement {
     var reason: String?
     var calendar: EKCalendar?
     var existing: EKEvent?
+    var title: String?
+}
+
+/// Index of the rotation variant an event's title names ("Gym · Legs" -> Legs).
+func rotationIndex(_ b: Block, _ title: String?) -> Int? {
+    guard let t = title?.lowercased() else { return nil }
+    return b.rotate.firstIndex { t.hasSuffix(" · \($0.lowercased())") || t == $0.lowercased() }
 }
 
 extension Cal {
@@ -126,6 +145,22 @@ extension Cal {
         var scope = extraScope
         for c in targetCals.values where !scope.contains(where: { $0.calendarIdentifier == c.calendarIdentifier }) { scope.append(c) }
         let slugs = Set(blocks.map(\.slug))
+        // A full re-plan also clears blocks from earlier rhythm versions (ids no longer in the file).
+        let sweepOrphans = replace && only.isEmpty
+        let allSlugs = Set(r.blocks.map(\.slug))
+
+        // Where each rotation stands: the last session before `from` (3 weeks back), else rotateStart.
+        var lastRotation: [String: Int] = [:]
+        for b in blocks where !b.rotate.isEmpty {
+            let past = events(from: addDays(startOfDay(from), -21), to: startOfDay(from), in: [targetCals[b.slug]!])
+                .filter { blockName($0) == b.slug }
+            if let i = past.last.flatMap({ rotationIndex(b, $0.title) }) {
+                lastRotation[b.slug] = i
+            } else {
+                let start = b.rotateStart.flatMap { rs in b.rotate.firstIndex { $0.lowercased() == rs.lowercased() } } ?? 0
+                lastRotation[b.slug] = (start - 1 + b.rotate.count) % b.rotate.count
+            }
+        }
 
         var placements: [Placement] = []
         var toRemove: [EKEvent] = []
@@ -135,9 +170,11 @@ extension Cal {
             var existing: [String: EKEvent] = [:]
             var others: [EKEvent] = []
             for e in dayEvents {
-                if let b = blockName(e), slugs.contains(b) {
+                if let b = blockName(e), slugs.contains(b) || (sweepOrphans && !allSlugs.contains(b)) {
                     // Blocks already underway stay; future ones are replaceable.
-                    if replace && e.startDate > now { toRemove.append(e) } else { existing[b] = e }
+                    if replace && e.startDate > now { toRemove.append(e) }
+                    else if slugs.contains(b) { existing[b] = e }
+                    else { others.append(e) }
                 } else {
                     others.append(e)
                 }
@@ -149,9 +186,13 @@ extension Cal {
             for b in blocks where b.days.contains(weekday) {
                 var p = Placement(day: day, block: b, status: "planned", calendar: targetCals[b.slug])
                 if let e = existing[b.slug] {
-                    p.status = "exists"; p.start = e.startDate; p.end = e.endDate; p.existing = e
+                    p.status = "exists"; p.start = e.startDate; p.end = e.endDate; p.existing = e; p.title = e.title
+                    if let i = rotationIndex(b, e.title) { lastRotation[b.slug] = i }
                     placements.append(p)
                     continue
+                }
+                if !b.rotate.isEmpty {
+                    p.title = "\(b.name) · \(b.rotate[(lastRotation[b.slug]! + 1) % b.rotate.count])"
                 }
                 let earliest = day == startOfDay(now) ? roundUp(now) : day
                 if let w = b.window {
@@ -192,6 +233,7 @@ extension Cal {
                 }
                 if let s = p.start, let e = p.end, p.status == "planned" || p.status == "shrunk" {
                     taken = merge(taken + [(s, e)])
+                    if !b.rotate.isEmpty { lastRotation[b.slug] = (lastRotation[b.slug]! + 1) % b.rotate.count }
                 }
                 placements.append(p)
             }
@@ -202,7 +244,7 @@ extension Cal {
     func applyPlacement(_ p: Placement) throws -> EKEvent {
         let b = p.block
         let ev = EKEvent(eventStore: store)
-        ev.title = b.name
+        ev.title = p.title ?? b.name
         ev.calendar = p.calendar!
         ev.startDate = p.start!
         ev.endDate = p.end!
@@ -216,7 +258,7 @@ extension Cal {
     }
 
     func placementDict(_ p: Placement) -> [String: Any] {
-        var d: [String: Any] = ["date": ymd(p.day), "block": p.block.slug, "title": p.block.name, "status": p.status]
+        var d: [String: Any] = ["date": ymd(p.day), "block": p.block.slug, "title": p.title ?? p.block.name, "status": p.status]
         if let s = p.start { d["start"] = iso(s) }
         if let e = p.end { d["end"] = iso(e) }
         if let c = p.calendar { d["calendar"] = c.title }

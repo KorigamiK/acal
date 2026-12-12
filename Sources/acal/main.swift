@@ -326,6 +326,7 @@ func cmdRhythm(_ c: Cal?, _ a: Args) throws {
             if let s = b.start { d["start"] = String(format: "%02d:%02d", s.0, s.1) }
             if let w = b.window { d["window"] = String(format: "%02d:%02d-%02d:%02d", w.0.0, w.0.1, w.1.0, w.1.1) }
             if b.minDuration != b.duration { d["min"] = formatDuration(b.minDuration) }
+            if !b.rotate.isEmpty { d["rotate"] = b.rotate }
             if let x = b.calendar { d["calendar"] = x }
             return d
         }]) {
@@ -333,7 +334,8 @@ func cmdRhythm(_ c: Cal?, _ a: Args) throws {
             for b in r.blocks {
                 let when = b.window.map { String(format: "%02d:%02d-%02d:%02d", $0.0.0, $0.0.1, $0.1.0, $0.1.1) }
                     ?? b.start.map { String(format: "at %02d:%02d", $0.0, $0.1) } ?? ""
-                print("  \(b.name.padding(toLength: 26, withPad: " ", startingAt: 0)) \(formatDuration(b.duration).padding(toLength: 6, withPad: " ", startingAt: 0)) \(when.padding(toLength: 12, withPad: " ", startingAt: 0)) \(b.daysLabel.padding(toLength: 16, withPad: " ", startingAt: 0)) \(b.calendar ?? "(default)")")
+                let shown = b.rotate.isEmpty ? b.name : "\(b.name) (\(b.rotate.joined(separator: "→")))"
+                print("  \(shown.padding(toLength: 26, withPad: " ", startingAt: 0)) \(formatDuration(b.duration).padding(toLength: 6, withPad: " ", startingAt: 0)) \(when.padding(toLength: 12, withPad: " ", startingAt: 0)) \(b.daysLabel.padding(toLength: 16, withPad: " ", startingAt: 0)) \(b.calendar ?? "(default)")")
             }
             for p in problems { print("  ! \(p)") }
         }
@@ -378,7 +380,7 @@ func cmdPlan(_ c: Cal, _ a: Args) throws {
             if p.day != last { if last != nil { print("") }; print(dayHeader(p.day)); last = p.day }
             let mark = ["planned": "+", "shrunk": "~", "exists": "=", "conflict": "!", "no-room": "!", "past": "·"][p.status] ?? "?"
             let time = p.start.map { "\(hm($0))–\(hm(p.end!))" } ?? "     –     "
-            print("  \(mark) \(time)  \(p.block.name)  [\(p.calendar?.title ?? "")]\(p.status == "shrunk" ? "  (shortened)" : "")\(p.reason.map { "  — \($0)" } ?? "")")
+            print("  \(mark) \(time)  \(p.title ?? p.block.name)  [\(p.calendar?.title ?? "")]\(p.status == "shrunk" ? "  (shortened)" : "")\(p.reason.map { "  — \($0)" } ?? "")")
         }
         if !toRemove.isEmpty { print("\n\(a.has("apply") ? "Replaced" : "Would replace") \(toRemove.count) earlier acal block(s).") }
         let n = placements.filter { $0.status == "planned" || $0.status == "shrunk" }.count
