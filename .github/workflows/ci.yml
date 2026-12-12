@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build -c release
+      - name: Unit tests
+        run: swift test
+      - name: CLI smoke (no calendar access needed)
+        run: |
+          .build/release/acal --version
+          .build/release/acal --help | grep -q "Rhythm"
+          ACAL_CONFIG_DIR="$RUNNER_TEMP/acal" .build/release/acal rhythm init
+          ACAL_CONFIG_DIR="$RUNNER_TEMP/acal" .build/release/acal config

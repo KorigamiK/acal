@@ -1,0 +1,13 @@
+{
+  "buffer": "10m",
+  "blocks": [
+    { "name": "Morning routine", "calendar": "Personal", "days": "daily", "start": "07:00", "duration": "45m", "alarm": "none" },
+    { "name": "Gym", "calendar": "Health", "days": "mon,tue,thu,fri", "window": "07:45-10:00", "start": "08:00", "duration": "1h15m", "min": "45m", "alarm": "15m" },
+    { "name": "Deep work", "calendar": "Work", "days": "weekdays", "window": "09:30-13:00", "duration": "2h30m", "min": "1h30m" },
+    { "name": "Lunch", "calendar": "Personal", "days": "daily", "window": "12:30-14:30", "start": "13:00", "duration": "45m", "min": "30m" },
+    { "name": "Focus block", "calendar": "Work", "days": "weekdays", "window": "14:00-18:00", "duration": "2h", "min": "1h" },
+    { "name": "Walk", "calendar": "Health", "days": "daily", "window": "17:30-20:00", "duration": "30m", "alarm": "none" },
+    { "name": "Shutdown & plan tomorrow", "calendar": "Work", "days": "weekdays", "window": "18:00-19:30", "duration": "15m", "alarm": "none" },
+    { "name": "Wind down", "calendar": "Personal", "days": "daily", "start": "22:30", "duration": "30m", "alarm": "5m", "notes": "Screens off. Read." }
+  ]
+}
