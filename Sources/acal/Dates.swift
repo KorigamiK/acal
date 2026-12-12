@@ -8,8 +8,14 @@ func at(_ day: Date, _ hm: (Int, Int)) -> Date {
     cal.date(bySettingHour: hm.0, minute: hm.1, second: 0, of: day)!
 }
 
-private var formatterCache: [String: DateFormatter] = [:]
+private nonisolated(unsafe) var formatterCache: [String: DateFormatter] = [:]
+private let formatterLock = NSLock()
+
+/// Cached en_US_POSIX formatter for a pattern. The cache is locked because tests run in
+/// parallel; DateFormatter itself is thread-safe for formatting and parsing.
 func fmt(_ pattern: String) -> DateFormatter {
+    formatterLock.lock()
+    defer { formatterLock.unlock() }
     if let f = formatterCache[pattern] { return f }
     let f = DateFormatter()
     f.locale = Locale(identifier: "en_US_POSIX")
