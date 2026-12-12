@@ -11,6 +11,7 @@ Usage: acal <command> [args] [--json]
 Read
   view                     What Calendar.app shows: checked calendars, default calendar, time zone
   calendars                All calendars with ids, account, visible/writable
+      create NAME [--account A] [--color #hex] | delete NAME [--yes]   (Google: create on the web)
   events [words]           Agenda (default: today + 6 days, calendars checked in Calendar.app)
       --from, --to DATE  --days N  -c, --calendar NAME (repeatable)  --all  -n, --limit N
   today | tomorrow | week  Shortcuts for events
@@ -184,8 +185,30 @@ func cmdCalendars(_ c: Cal, _ a: Args) throws {
         if let hex = a.str("color"), let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) {
             new.cgColor = CGColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
         }
-        try c.store.saveCalendar(new, commit: true)
+        do {
+            try c.store.saveCalendar(new, commit: true)
+        } catch let e as NSError where e.domain == EKErrorDomain && e.code == EKError.Code.sourceDoesNotAllowCalendarAddDelete.rawValue {
+            throw CLIError("\(source.title) doesn't let apps create calendars (Google accounts never do). Create \"\(name)\" at calendar.google.com → Other calendars → + → Create new calendar; it shows up here within a minute.")
+        }
         emit(["created": c.calendarDict(new)]) { print("Created calendar \(c.label(new))  \(new.calendarIdentifier)") }
+        return
+    }
+    if a.positional.first == "delete" {
+        try a.allow(["yes"])
+        guard a.positional.count >= 2 else { throw CLIError("usage: acal calendars delete NAME [--yes]") }
+        let target = try c.resolveCalendar(a.positional.dropFirst().joined(separator: " "), writable: true)
+        let now = Date()
+        let count = c.events(from: addDays(now, -365), to: addDays(now, 730), in: [target]).count
+        guard a.has("yes") else {
+            emit(["deleted": false, "calendar": c.calendarDict(target), "events": count, "hint": "re-run with --yes to delete"]) {
+                print("Would delete calendar \(c.label(target)) and its \(count) event(s) (past year to 2 years ahead). Re-run with --yes.")
+            }
+            return
+        }
+        try c.store.removeCalendar(target, commit: true)
+        emit(["deleted": true, "calendar": c.calendarDict(target), "events": count]) {
+            print("Deleted calendar \(c.label(target)) (\(count) event(s)).")
+        }
         return
     }
     try a.allow([])

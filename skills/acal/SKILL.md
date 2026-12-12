@@ -120,11 +120,13 @@ acal config                                # all defaults with explanations
 acal config set defaultCalendar "iCloud/Work"
 acal config set defaultDuration 45m
 acal config set defaultAlarms 10m,1h       # or none
-acal calendars create Health --account iCloud --color "#34C759"
+acal calendars create Health --account iCloud --color "#34C759"   # iCloud/local only
+acal calendars delete Health               # preview; --yes deletes it and its events
 ```
 
 - "Calendar access denied" means the terminal or agent app needs Full Access under System Settings → Privacy & Security → Calendars. Tell the user. Don't retry with other tools.
-- An event acal just created can take a few seconds to appear on other devices or in Google. That's normal sync delay.
+- Google accounts don't let apps create or delete calendars. Ask the user to create one at calendar.google.com (Other calendars → + → Create new calendar). It appears in acal within a minute.
+- Calendar.app uploads changes one at a time, about 1–2 per second, so after a big `plan --apply` other devices can lag by several minutes. That's normal sync delay.
 
 ## Ground rules
 
