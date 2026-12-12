@@ -14,7 +14,7 @@ struct Args {
 
     static let boolFlags: Set<String> = [
         "json", "all", "all-day", "timed", "yes", "no-alarm", "dry-run", "help",
-        "apply", "replace", "weekdays", "version", "force", "ignore-free",
+        "apply", "replace", "clear", "weekdays", "version", "force", "ignore-free",
     ]
     static let short: [Character: String] = [
         "c": "calendar", "s": "start", "e": "end", "d": "duration", "n": "limit",

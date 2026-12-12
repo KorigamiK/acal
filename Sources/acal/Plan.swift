@@ -51,7 +51,7 @@ struct Block {
     var availability: String?
 
     var daysLabel: String {
-        days == Set(1...7) ? "daily" : days == Set(2...6) ? "weekdays" : days == [1, 7] ? "weekends"
+        days == Set(1...7) ? "daily" : days == Set(2...6) ? "weekdays" : days == Set(2...7) ? "mon-sat" : days == [1, 7] ? "weekends"
             : [2, 3, 4, 5, 6, 7, 1].filter(days.contains).map { weekdayShort[$0] }.joined(separator: ",")
     }
 }

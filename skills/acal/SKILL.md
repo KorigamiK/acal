@@ -97,6 +97,7 @@ acal plan --date mon --days 5              # a work week, dry run
 acal plan --date tomorrow --apply          # create the blocks
 acal plan --date tomorrow --only gym,lunch --apply
 acal plan --date tomorrow --replace --apply   # re-lay future acal blocks (e.g. after a new meeting landed)
+acal plan --date mon --days 7 --clear         # preview removing acal's future blocks; --apply to remove
 ```
 
 Each block has `name`, `duration`, `days` (`daily`, `weekdays`, `weekends`, `mon,wed,fri`, `mon-fri`), and either a fixed `start` or a `window` (`HH:MM-HH:MM`) to place it in. It can also have a preferred `start` inside the window, a `min` length it may shrink to, plus `calendar`, `alarm`, `notes`, `location` and `availability`. Blocks are placed in file order, so earlier blocks get priority. `buffer` keeps a gap around existing events.

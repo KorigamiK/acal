@@ -34,6 +34,7 @@ Rhythm (daily schedule template)
   rhythm [init|path]       Show the template (~/.config/acal/rhythm.json), or write a starter one
   plan                     Fit rhythm blocks around existing events (dry run)
       --date DATE (today)  --days N  --only gym,lunch  --apply  --replace  --ignore-free
+      --clear              remove acal's future blocks in the range instead (with --apply)
 
 Setup
   config [set KEY VALUE | unset KEY]   Defaults for new events (calendar, duration, alarms, ...)
@@ -342,13 +343,18 @@ func cmdRhythm(_ c: Cal?, _ a: Args) throws {
 }
 
 func cmdPlan(_ c: Cal, _ a: Args) throws {
-    try a.allow(["date", "from", "days", "only", "apply", "replace", "file", "calendar", "all", "ignore-free"])
+    try a.allow(["date", "from", "days", "only", "apply", "replace", "clear", "file", "calendar", "all", "ignore-free"])
     let r = try Rhythm.load(a.str("file").map { URL(fileURLWithPath: $0) } ?? Paths.rhythm)
     let from = try (a.str("date") ?? a.str("from")).map { try parseWhen($0).date } ?? Date()
     let days = Int(a.str("days") ?? "1") ?? 1
     guard (1...62).contains(days) else { throw CLIError("--days must be 1-62") }
-    let (placements, toRemove) = try c.plan(r, from: from, days: days, only: Set(a.list("only").map { $0.lowercased() }),
-                                            replace: a.has("replace"), extraScope: try c.scope(a))
+    let (allPlacements, toRemove) = try c.plan(r, from: from, days: days, only: Set(a.list("only").map { $0.lowercased() }),
+                                            replace: a.has("replace") || a.has("clear"), extraScope: try c.scope(a))
+    // --clear removes acal's future blocks in the range and places nothing.
+    // Placed in priority (file) order; shown in time order.
+    let placements = (a.has("clear") ? allPlacements.filter { $0.status == "exists" } : allPlacements).sorted {
+        $0.day != $1.day ? $0.day < $1.day : ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture)
+    }
     var created: [EKEvent] = []
     if a.has("apply") {
         do {
