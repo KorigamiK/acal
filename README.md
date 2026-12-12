@@ -31,13 +31,21 @@ Add `--json` to any command for machine-readable output.
 
 ## Install
 
-Requires macOS 14+ and the Swift toolchain (Xcode or the Command Line Tools).
+Requires macOS 14 (Sonoma) or later.
 
 ```sh
-git clone git@github.com:KorigamiK/acal.git && cd acal
+brew install korigamik/tap/acal
+acal auth             # macOS asks for Calendar access the first time
+```
+
+Homebrew builds acal from source with Swift, so it needs the Xcode Command Line Tools (`xcode-select --install`). Full Xcode isn't required.
+
+Or from source:
+
+```sh
+git clone https://github.com/KorigamiK/acal && cd acal
 make install          # builds and copies acal to ~/.local/bin (PREFIX=/usr/local to change)
 make skill            # links the agent skill into ~/.claude/skills and ~/.agents/skills
-acal auth             # macOS asks for Calendar access the first time
 ```
 
 ### Permissions
@@ -98,7 +106,16 @@ Plan output: `+` new · `~` shortened · `=` already planned · `!` can't fit (w
 
 ## Using it with coding agents
 
-[`skills/acal/SKILL.md`](skills/acal/SKILL.md) is an [agent skill](https://agentskills.io). It covers scope, defaults, safe deletes, recurring-event spans, batch, and the rhythm workflow (dry run first, never move other people's meetings). `make skill` links it for Claude Code (`~/.claude/skills`) and for Codex/opencode (`~/.agents/skills`).
+[`skills/acal/SKILL.md`](skills/acal/SKILL.md) is an [agent skill](https://agentskills.io). It covers scope, defaults, safe deletes, recurring-event spans, batch, and the rhythm workflow (dry run first, never move other people's meetings). Link it for Claude Code (`~/.claude/skills`) and for Codex/opencode (`~/.agents/skills`):
+
+```sh
+skill="$(brew --prefix)/share/acal/skills/acal"   # or "$PWD/skills/acal" for a source checkout (`make skill` does this)
+mkdir -p ~/.agents/skills ~/.claude/skills
+ln -sfn "$skill" ~/.agents/skills/acal    # Codex + opencode
+ln -sfn "$skill" ~/.claude/skills/acal    # Claude Code
+```
+
+Or install it with `bunx skills add KorigamiK/acal --skill acal`. If you used a calendar MCP server or AppleScript-based calendar tool before, remove it so agents have only one way to reach your calendar.
 
 If your agent can require approval for shell commands, require it for `acal delete * --yes` and `acal plan * --replace`.
 
